@@ -1,3 +1,24 @@
 # Yuliana Protto · Pilates Studio
 
-Proyecto inicial del sitio y sistema de reservas.
+Sitio estático responsive para GitHub Pages. Interfaz pública, portal de alumnas y panel de administración. En modo sin Supabase se muestra una demostración claramente señalizada con datos ficticios locales.
+
+## Puesta en marcha
+
+1. GitHub → Settings → Pages → Deploy from a branch → main / (root).
+2. En el proyecto Supabase elegido, revisar primero que no existan tablas o funciones `yp_*` y ejecutar `supabase/schema.sql` en SQL Editor. La migración usa objetos con prefijo `yp_` en public y funciones privilegiadas en el esquema no expuesto `yp_private`. No cambia las tablas de otros sistemas.
+3. Verificar que el Data API está habilitado. La migración establece permisos y RLS explícitos.
+4. En `config.js` configurar la URL del proyecto y su clave **publicable**. No subir claves secretas, contraseñas ni datos de alumnas al repositorio.
+5. Auth → URL Configuration: agregar `https://allggames.github.io/studioyp/` a las Redirect URLs. Si se comparte Supabase con otra app, conservar su Site URL y sus URLs existentes. Revisar las plantillas de correo.
+6. Registrar la cuenta que administrará el estudio, confirmar su correo y ejecutar la instrucción comentada al final del SQL con el correo exacto.
+7. Crear en el admin los horarios, cupos y planes reales. Los valores de muestra no se insertan en Supabase.
+
+## Reglas iniciales (editables)
+- Turnos fijos: una alumna solicita el horario y administración lo aprueba o asigna, sujeto al cupo.
+- Se generan las próximas ocho semanas al abrir la agenda.
+- Cancelaciones: 6 horas mínimas de aviso y 30 días de vigencia del crédito, modificables desde Ajustes.
+- Recuperaciones: una por crédito, sujetas a cupo y vigencia.
+- Pagos: registro manual de abonos; no se procesan cobros en línea.
+
+Los datos de demostración se guardan únicamente en el navegador y nunca se sincronizan con la base real. La portada usa una imagen ilustrativa generada, no una foto real del estudio.
+
+Supabase JS 2.121.0 (UMD) se incluye con licencia MIT en assets; no se necesitan dependencias para servir el sitio.
