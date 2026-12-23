@@ -2,6 +2,10 @@
 
 Sitio estático responsive para GitHub Pages. Interfaz pública, portal de alumnas y panel de administración. En modo sin Supabase se muestra una demostración claramente señalizada con datos ficticios locales.
 
+## Presentación sin base de datos
+
+La portada ofrece accesos directos al portal de alumnas y al panel de administración; también se puede usar `?demo=alumna` o `?demo=admin`. Los ejemplos incluyen una recuperación disponible, pagos ficticios y solicitudes. Se puede reiniciar la demostración desde el panel. No ingresar datos reales. El modo prueba no requiere Supabase ni modifica otros proyectos.
+
 ## Puesta en marcha
 
 1. GitHub → Settings → Pages → Deploy from a branch → main / (root).

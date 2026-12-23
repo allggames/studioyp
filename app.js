@@ -10,7 +10,7 @@ const fmtDate=d=>new Intl.DateTimeFormat("es-AR",{weekday:"short",day:"numeric",
 const time=t=>String(t||"").slice(0,5), money=v=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(v);
 const when=s=>s?fmtDate(s.class_date)+" · "+time(s.starts_at?new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZone:TZ}).format(new Date(s.starts_at)):""):"Clase";
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random());
-const DEMO_USER="demo-alumna", STORAGE="yp-studio-demo-v3";
+const DEMO_USER="demo-alumna", STORAGE="yp-studio-demo-v4";
 let demo=false, role="", user=null, view="inicio", data={}, publicData={slots:[],plans:[]}, busy=false, toastTimer;
 const empty=t=>'<div class="empty">'+H(t)+'</div>';
 const btn=(label,action,attrs="",kind="soft")=>'<button class="btn btn-'+kind+'" data-action="'+action+'" '+attrs+'>'+H(label)+'</button>';
@@ -36,8 +36,12 @@ function demoSeed(){
  const slots=[ [1,"09:00"],[1,"18:00"],[2,"10:00"],[2,"19:00"],[3,"09:00"],[3,"18:00"],[4,"10:00"],[4,"19:00"],[5,"09:00"],[5,"17:00"],[6,"10:00"] ].map((v,i)=>({id:"s"+i,weekday:v[0],start_time:v[1],duration:50,capacity:5,label:"Pilates Reformer",active:true}));
  const profiles=[{id:DEMO_USER,full_name:"Sofía Ejemplo",phone:""},{id:"demo-2",full_name:"Martina Ejemplo",phone:""},{id:"demo-3",full_name:"Valentina Ejemplo",phone:""}];
  const enrollments=[{id:"e1",user_id:DEMO_USER,slot_id:"s1",active:true},{id:"e2",user_id:DEMO_USER,slot_id:"s5",active:true},{id:"e3",user_id:"demo-2",slot_id:"s1",active:true},{id:"e4",user_id:"demo-3",slot_id:"s3",active:true}];
- const plans=[{id:"p1",name:"Esencial",weekly_classes:1,price:0,description:"Una clase por semana.",active:true},{id:"p2",name:"Equilibrio",weekly_classes:2,price:0,description:"Dos clases por semana.",active:true},{id:"p3",name:"Movimiento",weekly_classes:3,price:0,description:"Tres clases por semana.",active:true}];
- let d={slots,profiles,enrollments,plans,sessions:[],bookings:[],requests:[{id:"r1",user_id:"demo-2",slot_id:"s6",status:"pending"}],credits:[],payments:[{id:"pay1",user_id:DEMO_USER,plan_id:"p2",period:localDate().slice(0,7),amount:0,status:"paid"}],settings:{cancel_hours:6,credit_days:30}};
+ const plans=[{id:"p1",name:"Esencial",weekly_classes:1,price:32000,description:"Una clase por semana.",active:true},{id:"p2",name:"Equilibrio",weekly_classes:2,price:52000,description:"Dos clases por semana.",active:true},{id:"p3",name:"Movimiento",weekly_classes:3,price:69000,description:"Tres clases por semana.",active:true}];
+ let d={slots,profiles,enrollments,plans,sessions:[],bookings:[],requests:[{id:"r1",user_id:"demo-2",slot_id:"s6",status:"pending"}],credits:[],payments:[{id:"pay1",user_id:DEMO_USER,plan_id:"p2",period:localDate().slice(0,7),amount:52000,status:"paid"},{id:"pay2",user_id:"demo-2",plan_id:"p1",period:localDate().slice(0,7),amount:32000,status:"pending"},{id:"pay3",user_id:"demo-3",plan_id:"p1",period:localDate().slice(0,7),amount:32000,status:"paid"}],settings:{cancel_hours:6,credit_days:30}};
+ const past=plusDays(localDate(),-((weekday(localDate())+5)%7+1));
+ d.sessions.push({id:"seed-past-session",slot_id:"s1",class_date:past,starts_at:past+"T18:00:00-03:00",capacity:5,status:"scheduled"});
+ d.bookings.push({id:"seed-cancelled-booking",user_id:DEMO_USER,session_id:"seed-past-session",kind:"fixed",status:"cancelled",cancel_reason:"student"});
+ d.credits.push({id:"seed-credit",user_id:DEMO_USER,original_booking:"seed-cancelled-booking",expires_at:plusDays(localDate(),23)+"T18:00:00-03:00",used_booking:null});
  generateDemo(d);
  return d;
 }
@@ -58,10 +62,10 @@ async function reload(){
 const remaining=s=>demo?Math.max(0,s.capacity-data.bookings.filter(b=>b.session_id===s.id&&booked(b)).length):(data.available.find(x=>x.session_id===s.id)?.remaining||0);
 const fixedRemaining=s=>demo?Math.max(0,s.capacity-data.enrollments.filter(e=>e.slot_id===s.id&&e.active).length):(data.slotAvailable.find(x=>x.slot_id===s.id)?.remaining||0);
 async function showPublic(){
- $("#portal").hidden=true;$("#public").hidden=false;
+ $("#portal").hidden=true;$("#public").hidden=false;$("#preview-tools").hidden=!!db;
  try{if(db){publicData.slots=await query(db.from("yp_slots").select("*").eq("active",true));publicData.plans=await query(db.from("yp_plans").select("*").eq("active",true));}else{let sample=demoSeed();publicData={slots:sample.slots,plans:sample.plans}}}catch(e){publicData={slots:[],plans:[]};toast("No pudimos cargar los horarios: "+e.message,true)}
  $("#scheduleNote").textContent=db?"Solicitá un turno fijo semanal desde tu espacio. La disponibilidad se confirma con el estudio.":"Horarios de ejemplo. Todavía no son horarios oficiales del estudio.";
- $("#publicSchedule").innerHTML=publicData.slots.length?DAYS.slice(1,7).map((day,i)=>'<div class="schedule-day"><strong>'+day+'</strong>'+publicData.slots.filter(s=>s.weekday===i+1).sort((a,b)=>a.start_time.localeCompare(b.start_time)).map(s=>'<div class="slot"><span>'+time(s.start_time)+'</span><span>'+s.duration+' min</span></div>').join("")+'</div>').join(""):empty("Los horarios se publicarán próximamente.");
+ $("#publicSchedule").innerHTML=publicData.slots.length?DAYS.slice(1,publicData.slots.some(s=>s.weekday===7)?8:7).map((day,i)=>'<div class="schedule-day"><strong>'+day+'</strong>'+publicData.slots.filter(s=>s.weekday===i+1).sort((a,b)=>a.start_time.localeCompare(b.start_time)).map(s=>'<div class="slot"><span>'+time(s.start_time)+'</span><span>'+s.duration+' min</span></div>').join("")+'</div>').join(""):empty("Los horarios se publicarán próximamente.");
  $("#publicPlans").innerHTML=publicData.plans.length?publicData.plans.map(p=>'<article class="card"><span class="pill">'+p.weekly_classes+' '+(p.weekly_classes===1?"clase":"clases")+' / semana</span><h3>'+H(p.name)+'</h3><p class="subtle">'+H(p.description)+'</p><div class="price">'+(db?money(p.price):"A consultar")+'</div>'+btn("Consultar disponibilidad","portal",'','outline')+'</article>').join(""):empty("Los planes estarán disponibles pronto.");
 }
 function showAuth(mode="login"){
@@ -85,7 +89,7 @@ async function startUser(u){
  if(!p){const name=String(u.user_metadata?.full_name||u.email?.split("@")[0]||"Alumna").slice(0,120).padEnd(2," ");await query(db.from("yp_profiles").insert({id:u.id,full_name:name}));}
  view=role==="admin"?"resumen":"inicio";await reload();renderApp();
 }
-function startDemo(r){demo=true;role=r;user={id:r==="admin"?"demo-admin":DEMO_USER};loadDemo();view=r==="admin"?"resumen":"inicio";renderApp()}
+function startDemo(r){if(db)return;demo=true;role=r;user={id:r==="admin"?"demo-admin":DEMO_USER};loadDemo();view=r==="admin"?"resumen":"inicio";renderApp()}
 const studentNav=[["inicio","Mi espacio"],["agenda","Mis clases"],["recuperar","Recuperaciones"],["turnos","Turnos fijos"],["pagos","Mis pagos"],["perfil","Mi perfil"]];
 const adminNav=[["resumen","Resumen"],["agenda","Agenda"],["alumnas","Alumnas"],["solicitudes","Solicitudes"],["horarios","Horarios"],["pagos","Pagos"],["planes","Planes"],["ajustes","Ajustes"]];
 const header=(t,s,actions="")=>'<div class="app-head"><div><h2>'+H(t)+'</h2><p>'+H(s)+'</p></div><div class="actions">'+actions+'</div></div>';
@@ -120,7 +124,7 @@ function renderAdmin(){
  return "";
 }
 function renderDay(){const date=$("#agenda-date")?.value;if(!date)return;window.ypAgendaDate=date;const sessions=sortedSessions().filter(s=>s.class_date===date);$("#agenda-list").innerHTML=rows(sessions,s=>{const b=data.bookings.filter(x=>x.session_id===s.id&&x.status!=="cancelled");return row(when(s),slotOf(s.slot_id)?.label+" · "+b.length+"/"+s.capacity+" reservas",btn("Ver lista","attendance",'data-id="'+H(s.id)+'"',"outline"))},"No hay clases para esta fecha.")}
-function renderApp(){closeDlg();$("#public").hidden=true;$("#portal").hidden=false;const nav=role==="admin"?adminNav:studentNav;$("#portal").innerHTML='<div class="app"><aside class="sidebar"><div class="side-label">'+(role==="admin"?"Administración":"Mi cuenta")+'</div>'+nav.map(([v,t])=>'<button class="side-btn '+(view===v?"selected":"")+'" data-action="navigate" data-view="'+v+'">'+H(t)+'</button>').join("")+'<button class="side-btn" data-action="home">Ver página</button><button class="side-btn" data-action="logout">Salir</button></aside><section class="app-content">'+(demo?'<div class="demo-banner"><span>Modo demostración · no son datos reales</span>'+btn(role==="admin"?"Ver alumna":"Ver administración",role==="admin"?"demo-student":"demo-admin","","outline")+'</div>':"")+(role==="admin"?renderAdmin():renderStudent())+'</section></div>';if(role==="admin"&&view==="agenda")renderDay();scrollTo({top:0,behavior:"instant"})}
+function renderApp(){closeDlg();$("#public").hidden=true;$("#portal").hidden=false;const nav=role==="admin"?adminNav:studentNav;$("#portal").innerHTML='<div class="app"><aside class="sidebar"><div class="side-label">'+(role==="admin"?"Administración":"Mi cuenta")+'</div>'+nav.map(([v,t])=>'<button class="side-btn '+(view===v?"selected":"")+'" data-action="navigate" data-view="'+v+'">'+H(t)+'</button>').join("")+'<button class="side-btn" data-action="home">Ver página</button><button class="side-btn" data-action="logout">Salir</button></aside><section class="app-content">'+(demo?'<div class="demo-banner"><span>Modo demostración · no son datos reales</span>'+'<div class="actions">'+btn(role==="admin"?"Ver alumna":"Ver administración",role==="admin"?"demo-student":"demo-admin","","outline")+btn("Reiniciar demo","demo-reset","","soft")+'</div></div>':"")+(role==="admin"?renderAdmin():renderStudent())+'</section></div>';if(role==="admin"&&view==="agenda")renderDay();scrollTo({top:0,behavior:"instant"})}
 function formDialog(title,name,content,label="Guardar"){dlg(title,'<form data-form="'+name+'">'+content+'<button class="btn btn-dark full" type="submit">'+H(label)+'</button></form>')}
 const hid=(name,id)=>'<input type="hidden" name="'+name+'" value="'+H(id)+'">';
 function demoAssign(userId,slotId){const sl=slotOf(slotId);if(data.enrollments.some(e=>e.active&&e.user_id===userId&&e.slot_id===slotId))throw Error("Ya tiene este turno fijo.");if(fixedRemaining(sl)<=0)throw Error("No hay cupos fijos.");if(data.sessions.some(s=>future(s)&&s.slot_id===slotId&&remaining(s)<=0&&!data.bookings.some(b=>b.user_id===userId&&b.session_id===s.id&&booked(b))))throw Error("Una próxima clase está completa.");const e=data.enrollments.find(e=>e.user_id===userId&&e.slot_id===slotId);if(e)e.active=true;else data.enrollments.push({id:uuid(),user_id:userId,slot_id:slotId,active:true});generateDemo(data)}
@@ -133,6 +137,8 @@ async function action(a,el){
  case "login":case "signup":case "reset":showAuth(a);return;
  case "demo-student":startDemo("student");return;
  case "demo-admin":startDemo("admin");return;
+ case "demo-reset":if(demo)dlg("Reiniciar demostración",'<p>Se restablecerán solo los datos de ejemplo de este navegador. No afecta a ningún sistema real.</p>'+btn("Reiniciar","demo-reset-confirm","","danger"));return;
+ case "demo-reset-confirm":if(demo){data=demoSeed();saveDemo();renderApp();toast("Demostración reiniciada.");}return;
  case "logout":if(!demo&&db)await query(db.auth.signOut());demo=false;user=null;role="";showAuth();return;
  case "navigate":view=el.dataset.view;renderApp();return;
  case "refresh":await reload();renderApp();toast("Agenda actualizada.");return;
@@ -174,4 +180,5 @@ document.addEventListener("change",e=>{if(e.target.id==="agenda-date")renderDay(
 document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",async()=>{if($("#public").hidden)await showPublic()}));
 $("#year").textContent=new Date().getFullYear();
 if(db)db.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")setTimeout(()=>showAuth("recover"),0)});
-showPublic();
+const previewMode=new URLSearchParams(location.search).get("demo");
+if(!db&&previewMode==="admin")startDemo("admin");else if(!db&&previewMode==="alumna")startDemo("student");else showPublic();
