@@ -26,3 +26,14 @@ La portada ofrece accesos directos al portal de alumnas y al panel de administra
 Los datos de demostración se guardan únicamente en el navegador y nunca se sincronizan con la base real. La portada usa una imagen ilustrativa generada, no una foto real del estudio.
 
 Supabase JS 2.121.0 (UMD) se incluye con licencia MIT en assets; no se necesitan dependencias para servir el sitio.
+
+
+## Reglas acordadas para la presentación
+- Cancelación con 5 horas de aviso para generar recuperación.
+- Recuperación dentro de la semana (lunes a domingo) de la clase original; se solicita y queda pendiente de aprobación.
+- Administración puede registrar una recuperación o reprogramación manual, respetando cupos y semana.
+- Abono por mes calendario, fecha límite día 10 inclusive; vencido impide nuevas solicitudes/reservas.
+- Aviso simulado de WhatsApp, comprobantes ficticios y calendario de asistencia. El número se puede configurar para abrir un mensaje preparado.
+- Cupos y precios de muestra, no definidos por el estudio.
+
+**Importante:** estas reglas adicionales funcionan en la demostración local. Antes de configurar producción, actualizar y probar el esquema SQL, las políticas de seguridad/RPC, Auth y el almacenamiento de archivos privados, y configurar el servicio de WhatsApp para envío automático. No activar una base real con el esquema anterior sin esa revisión.

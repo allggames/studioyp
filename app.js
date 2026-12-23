@@ -10,7 +10,7 @@ const fmtDate=d=>new Intl.DateTimeFormat("es-AR",{weekday:"short",day:"numeric",
 const time=t=>String(t||"").slice(0,5), money=v=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(v);
 const when=s=>s?fmtDate(s.class_date)+" · "+time(s.starts_at?new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZone:TZ}).format(new Date(s.starts_at)):""):"Clase";
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random());
-const DEMO_USER="demo-alumna", STORAGE="yp-studio-demo-v4";
+const DEMO_USER="demo-alumna", STORAGE="yp-studio-demo-v5";
 let demo=false, role="", user=null, view="inicio", data={}, publicData={slots:[],plans:[]}, busy=false, toastTimer;
 const empty=t=>'<div class="empty">'+H(t)+'</div>';
 const btn=(label,action,attrs="",kind="soft")=>'<button class="btn btn-'+kind+'" data-action="'+action+'" '+attrs+'>'+H(label)+'</button>';
@@ -38,10 +38,7 @@ function demoSeed(){
  const enrollments=[{id:"e1",user_id:DEMO_USER,slot_id:"s1",active:true},{id:"e2",user_id:DEMO_USER,slot_id:"s5",active:true},{id:"e3",user_id:"demo-2",slot_id:"s1",active:true},{id:"e4",user_id:"demo-3",slot_id:"s3",active:true}];
  const plans=[{id:"p1",name:"Esencial",weekly_classes:1,price:32000,description:"Una clase por semana.",active:true},{id:"p2",name:"Equilibrio",weekly_classes:2,price:52000,description:"Dos clases por semana.",active:true},{id:"p3",name:"Movimiento",weekly_classes:3,price:69000,description:"Tres clases por semana.",active:true}];
  let d={slots,profiles,enrollments,plans,sessions:[],bookings:[],requests:[{id:"r1",user_id:"demo-2",slot_id:"s6",status:"pending"}],credits:[],payments:[{id:"pay1",user_id:DEMO_USER,plan_id:"p2",period:localDate().slice(0,7),amount:52000,status:"paid"},{id:"pay2",user_id:"demo-2",plan_id:"p1",period:localDate().slice(0,7),amount:32000,status:"pending"},{id:"pay3",user_id:"demo-3",plan_id:"p1",period:localDate().slice(0,7),amount:32000,status:"paid"}],settings:{cancel_hours:6,credit_days:30}};
- const past=plusDays(localDate(),-((weekday(localDate())+5)%7+1));
- d.sessions.push({id:"seed-past-session",slot_id:"s1",class_date:past,starts_at:past+"T18:00:00-03:00",capacity:5,status:"scheduled"});
- d.bookings.push({id:"seed-cancelled-booking",user_id:DEMO_USER,session_id:"seed-past-session",kind:"fixed",status:"cancelled",cancel_reason:"student"});
- d.credits.push({id:"seed-credit",user_id:DEMO_USER,original_booking:"seed-cancelled-booking",expires_at:plusDays(localDate(),23)+"T18:00:00-03:00",used_booking:null});
+ ypSeed(d);
  generateDemo(d);
  return d;
 }
@@ -90,8 +87,8 @@ async function startUser(u){
  view=role==="admin"?"resumen":"inicio";await reload();renderApp();
 }
 function startDemo(r){if(db)return;demo=true;role=r;user={id:r==="admin"?"demo-admin":DEMO_USER};loadDemo();view=r==="admin"?"resumen":"inicio";renderApp()}
-const studentNav=[["inicio","Mi espacio"],["agenda","Mis clases"],["recuperar","Recuperaciones"],["turnos","Turnos fijos"],["pagos","Mis pagos"],["perfil","Mi perfil"]];
-const adminNav=[["resumen","Resumen"],["agenda","Agenda"],["alumnas","Alumnas"],["solicitudes","Solicitudes"],["horarios","Horarios"],["pagos","Pagos"],["planes","Planes"],["ajustes","Ajustes"]];
+const studentNav=[["inicio","Mi espacio"],["agenda","Mi cronograma"],["recuperar","Recuperaciones"],["turnos","Turnos fijos"],["pagos","Mis pagos"],["perfil","Mi perfil"]];
+const adminNav=[["resumen","Resumen"],["agenda","Agenda"],["alumnas","Alumnas"],["solicitudes","Solicitudes"],["recuperaciones","Recuperaciones"],["horarios","Horarios"],["pagos","Pagos"],["planes","Planes"],["ajustes","Ajustes"],["perfil","Mi perfil"]];
 const header=(t,s,actions="")=>'<div class="app-head"><div><h2>'+H(t)+'</h2><p>'+H(s)+'</p></div><div class="actions">'+actions+'</div></div>';
 const metric=(label,value)=>'<div class="metric"><span>'+H(label)+'</span><strong>'+H(value)+'</strong></div>';
 const section=(title,content,action="")=>'<section class="card"><div class="section-head"><h3>'+H(title)+'</h3>'+action+'</div>'+content+'</section>';
@@ -101,8 +98,9 @@ const row=(top,sub,action="")=>'<div class="list-row"><div><strong>'+H(top)+'</s
 const badgeStatus=s=>pill(status(s),["paid","attended","approved","booked"].includes(s)?"good":s==="pending"?"warn":s==="cancelled"||s==="absent"||s==="rejected"?"bad":"");
 function bookingRow(b){let s=sessionOf(b.session_id),sl=s?slotOf(s.slot_id):null;return row(s?when(s):"Clase anterior",(sl?.label||"Pilates")+" · "+status(b.kind),badgeStatus(b.status)+(b.status==="booked"&&future(s)?btn("Cancelar","cancel",'data-id="'+H(b.id)+'"',"outline"):""))}
 function renderStudent(){
+ if(demo){const extended=ypStudentView();if(extended!==null)return extended;}
  const bs=mine(data.bookings).filter(b=>future(sessionOf(b.session_id))&&b.status==="booked").sort((a,b)=>sessionOf(a.session_id).starts_at.localeCompare(sessionOf(b.session_id).starts_at));
- const credits=mine(data.credits).filter(creditActive), enroll=mine(data.enrollments).filter(e=>e.active);
+ const credits=mine(data.credits).filter(demo?ypAvailableCredit:creditActive), enroll=mine(data.enrollments).filter(e=>e.active);
  if(view==="inicio")return header("Hola, "+nameFirst(),"Tu rutina de movimiento empieza acá.")+'<div class="metrics">'+metric("Próximas clases",bs.length)+metric("Turnos fijos",enroll.length)+metric("Recuperaciones",credits.length)+'</div><div class="split">'+section("Próximas clases",rows(bs.slice(0,4),bookingRow,"Todavía no tenés clases reservadas."),btn("Ver agenda","navigate",'data-view="agenda"',"outline"))+section("Tu rutina semanal",rows(enroll,e=>row(slotLabel(slotOf(e.slot_id)),"Turno fijo semanal",pill("Activo","good")),"Solicitá tu primer turno fijo."),btn("Ver turnos","navigate",'data-view="turnos"',"outline"))+'</div>';
  if(view==="agenda"){const past=mine(data.bookings).filter(b=>!future(sessionOf(b.session_id))||b.status!=="booked").sort((a,b)=>(sessionOf(b.session_id)?.starts_at||"").localeCompare(sessionOf(a.session_id)?.starts_at||""));return header("Mis clases","Consultá y administrá tus reservas.")+section("Próximas clases",rows(bs,bookingRow,"No tenés próximas clases."))+'<br>'+section("Historial",rows(past.slice(0,40),bookingRow))}
  if(view==="turnos"){const req=mine(data.requests);return header("Turnos fijos","Elegí un horario semanal. El estudio confirmará tu lugar.")+section("Horarios disponibles",rows(data.slots.filter(s=>s.active),s=>{const exists=enroll.some(e=>e.slot_id===s.id),pending=req.some(r=>r.slot_id===s.id&&r.status==="pending"),n=fixedRemaining(s);return row(slotLabel(s),n+" cupos fijos disponibles",exists?pill("Tu turno","good"):pending?pill("Solicitado","warn"):n?btn("Solicitar","request",'data-id="'+H(s.id)+'"',"dark"):pill("Completo"))}))+'<br>'+section("Mis solicitudes",rows(req,r=>row(slotLabel(slotOf(r.slot_id)),"Solicitud de turno fijo",badgeStatus(r.status))))}
@@ -112,12 +110,13 @@ function renderStudent(){
  return "";
 }
 function renderAdmin(){
+ if(demo){const extended=ypAdminView();if(extended!==null)return extended;}
  const today=localDate(), sessions=sortedSessions().filter(s=>s.class_date===today), pending=data.requests.filter(r=>r.status==="pending"), active=data.enrollments.filter(e=>e.active);
- if(view==="resumen")return header("Resumen del estudio","Organizá tu día desde un solo lugar.",btn("Nuevo horario","slot-form","","dark"))+'<div class="metrics">'+metric("Alumnas registradas",data.profiles.length)+metric("Turnos activos",active.length)+metric("Solicitudes pendientes",pending.length)+'</div><div class="split">'+section("Clases de hoy",rows(sessions,s=>row(when(s),slotOf(s.slot_id)?.label,data.bookings.filter(b=>b.session_id===s.id&&booked(b)).length+"/"+s.capacity)),"")+section("Solicitudes de turnos",rows(pending,r=>row(who(r.user_id),slotLabel(slotOf(r.slot_id)),btn("Revisar","navigate",'data-view="solicitudes"',"outline")),"No hay solicitudes pendientes."))+'</div>';
+ if(view==="resumen")return header("Resumen del estudio","Organizá tu día desde un solo lugar.",btn("Nuevo horario","slot-form","","dark"))+'<div class="metrics">'+metric("Alumnas registradas",data.profiles.length)+metric("Turnos activos",active.length)+metric("Solicitudes pendientes",pending.length+(demo?data.recovery_requests.filter(r=>r.status==="pending").length:0))+'</div><div class="split">'+section("Clases de hoy",rows(sessions,s=>row(when(s),slotOf(s.slot_id)?.label,data.bookings.filter(b=>b.session_id===s.id&&booked(b)).length+"/"+s.capacity)),"")+section("Solicitudes de turnos",rows(pending,r=>row(who(r.user_id),slotLabel(slotOf(r.slot_id)),btn("Revisar","navigate",'data-view="solicitudes"',"outline")),"No hay solicitudes pendientes."))+'</div>';
  if(view==="agenda"){return header("Agenda del estudio","Revisá las reservas y registrá asistencias.",btn("Actualizar","refresh","","outline"))+section("Clases",'<div class="field"><label for="agenda-date">Fecha</label><input type="date" id="agenda-date" value="'+H(window.ypAgendaDate||today)+'"></div><div id="agenda-list"></div>')}
  if(view==="alumnas")return header("Alumnas","Consultá sus datos y asigná turnos semanales.")+section("Registro de alumnas",table(["Nombre","Celular","Turnos fijos","Acciones"],data.profiles.map(p=>[H(p.full_name),H(p.phone||"—"),H(active.filter(e=>e.user_id===p.id).length),btn("Ver ficha","student-detail",'data-id="'+H(p.id)+'"',"outline")])));
  if(view==="solicitudes")return header("Solicitudes","Aprobá o rechazá pedidos de turno fijo.")+section("Pendientes",rows(pending,r=>row(who(r.user_id),slotLabel(slotOf(r.slot_id)),btn("Aprobar","approve",'data-id="'+H(r.id)+'"',"dark")+btn("Rechazar","reject",'data-id="'+H(r.id)+'"',"outline"))))+'<br>'+section("Historial",rows(data.requests.filter(r=>r.status!=="pending"),r=>row(who(r.user_id),slotLabel(slotOf(r.slot_id)),badgeStatus(r.status))));
- if(view==="horarios")return header("Horarios semanales","Definí los cupos de cada turno fijo.",btn("Nuevo horario","slot-form","","dark"))+section("Todos los horarios",table(["Día","Hora","Clase","Cupos fijos","Duración"],[...data.slots].sort((a,b)=>a.weekday-b.weekday||a.start_time.localeCompare(b.start_time)).map(s=>[DAYS[s.weekday],time(s.start_time),H(s.label),(s.capacity-fixedRemaining(s))+" / "+s.capacity,H(s.duration)+" min"])));
+ if(view==="horarios")return header("Horarios semanales","Definí los cupos de cada turno fijo.",btn("Nuevo horario","slot-form","","dark"))+section("Todos los horarios",table(["Día","Hora","Clase","Cupos fijos","Duración","Alumnas"],[...data.slots].sort((a,b)=>a.weekday-b.weekday||a.start_time.localeCompare(b.start_time)).map(s=>[DAYS[s.weekday],time(s.start_time),H(s.label),(s.capacity-fixedRemaining(s))+" / "+s.capacity,H(s.duration)+" min",demo?btn("Ver alumnas","yp-slot-students",'data-id="'+H(s.id)+'"',"outline"):"—"])));
  if(view==="pagos")return header("Pagos","Registrá abonos y cobros manualmente.",btn("Registrar pago","payment-form","","dark"))+section("Registro",table(["Alumna","Mes","Plan","Importe","Estado","Acciones"],data.payments.map(p=>[H(who(p.user_id)),H(p.period),H(byId(data.plans,p.plan_id)?.name||"Abono"),money(p.amount),badgeStatus(p.status),p.status==="pending"?btn("Marcar pagado","paid",'data-id="'+H(p.id)+'"',"outline"):"—"])));
  if(view==="planes")return header("Planes","Administrá los abonos que se muestran en la página.",btn("Nuevo plan","plan-form","","dark"))+'<div class="cards-grid">'+data.plans.map(p=>'<section class="card">'+pill(p.active?"Visible":"Oculto",p.active?"good":"")+'<h3>'+H(p.name)+'</h3><p>'+H(p.description)+'</p><p class="price">'+money(p.price)+'</p><p class="subtle">'+p.weekly_classes+' clases por semana</p>'+btn("Editar","plan-form",'data-id="'+H(p.id)+'"',"outline")+'</section>').join("")+'</div>';
  if(view==="ajustes")return header("Ajustes","Configurá las reglas de recuperación.")+section("Políticas de reservas",'<form data-form="settings">'+field("Horas mínimas de aviso para recuperar","hours","number",data.settings.cancel_hours,"required min=0 max=72")+field("Días de vigencia del crédito","days","number",data.settings.credit_days,"required min=1 max=365")+'<button class="btn btn-dark" type="submit">Guardar ajustes</button></form>');
@@ -130,6 +129,7 @@ const hid=(name,id)=>'<input type="hidden" name="'+name+'" value="'+H(id)+'">';
 function demoAssign(userId,slotId){const sl=slotOf(slotId);if(data.enrollments.some(e=>e.active&&e.user_id===userId&&e.slot_id===slotId))throw Error("Ya tiene este turno fijo.");if(fixedRemaining(sl)<=0)throw Error("No hay cupos fijos.");if(data.sessions.some(s=>future(s)&&s.slot_id===slotId&&remaining(s)<=0&&!data.bookings.some(b=>b.user_id===userId&&b.session_id===s.id&&booked(b))))throw Error("Una próxima clase está completa.");const e=data.enrollments.find(e=>e.user_id===userId&&e.slot_id===slotId);if(e)e.active=true;else data.enrollments.push({id:uuid(),user_id:userId,slot_id:slotId,active:true});generateDemo(data)}
 async function action(a,el){
  const id=el?.dataset.id;
+ if(demo&&await ypAction(a,el))return;
  switch(a){
  case "home":closeDlg();await showPublic();if(location.hash&&!["#inicio","#estudio","#planes","#horarios"].includes(location.hash))location.hash="inicio";return;
  case "portal":await enterPortal();return;
@@ -163,6 +163,7 @@ async function action(a,el){
 }
 async function formSubmit(f){
  const v=Object.fromEntries(new FormData(f));const n=f.dataset.form;
+ if(demo&&await ypForm(f,v,n))return;
  if(n==="slot"){const p={weekday:+v.weekday,start_time:v.start,duration:+v.duration,capacity:+v.capacity,label:v.label,active:true};if(demo){if(data.slots.some(s=>s.weekday===p.weekday&&time(s.start_time)===p.start_time))throw Error("Ya existe este horario.");data.slots.push({id:uuid(),...p});generateDemo(data)}else await rpc("create_slot",{p_weekday:p.weekday,p_start:p.start_time,p_duration:p.duration,p_capacity:p.capacity,p_label:p.label})}
  if(n==="profile"){const p={full_name:v.name,phone:v.phone};if(demo)Object.assign(byId(data.profiles,user.id),p);else await query(db.from("yp_profiles").update(p).eq("id",user.id))}
  if(n==="assign"){if(demo)demoAssign(v.user,v.slot);else await rpc("assign_slot",{p_user:v.user,p_slot:v.slot})}
@@ -182,3 +183,4 @@ $("#year").textContent=new Date().getFullYear();
 if(db)db.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")setTimeout(()=>showAuth("recover"),0)});
 const previewMode=new URLSearchParams(location.search).get("demo");
 if(!db&&previewMode==="admin")startDemo("admin");else if(!db&&previewMode==="alumna")startDemo("student");else showPublic();
+
