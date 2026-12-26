@@ -40,3 +40,12 @@ Supabase JS 2.121.0 (UMD) se incluye con licencia MIT en assets; no se necesitan
 - Cupos y horarios de muestra, todavía no definidos por el estudio. Los aranceles son los informados por el estudio; la demo no procesa pagos reales.
 
 **Importante:** estas reglas adicionales funcionan en la demostración local. Antes de configurar producción, actualizar y probar el esquema SQL, las políticas de seguridad/RPC, Auth y el almacenamiento de archivos privados, y configurar el servicio de WhatsApp para envío automático. No activar una base real con el esquema anterior sin esa revisión.
+
+## Gestión ampliada (demostración local)
+- Resumen con indicadores calculados a partir de los datos ficticios: alumnas activas, abonos aprobados del mes, ocupación de reservas y abonos pendientes.
+- Edición de horarios futuros, cupos y duración, cierre de fechas por feriados/vacaciones y reapertura sin perder turnos fijos. Se conservan reservas históricas y se generan las próximas ocho semanas sin crear cobros. Los cierres no crean créditos automáticamente.
+- Registro y edición manual de alumnas, vista previa de su portal, control de abonos por mes, lista de espera con asignación manual y rechazo de comprobantes con motivo.
+- Avisos internos de vencimiento, solicitudes, pagos, recuperaciones y cambios de horario. Se muestran y guardan localmente; no son notificaciones push ni WhatsApp automático.
+- Personalización de la portada mediante foto de prueba de hasta 600 KB, video mediante URL HTTPS MP4/WebM o archivo local de hasta 1 MB, descripción, contacto, datos de transferencia y avisos generales; reglas de recuperación y planes editables.
+- Todo lo anterior es local al navegador; no hay cuentas reales, sincronización ni datos privados en el repositorio. Para producción en un proyecto Supabase independiente se requieren migraciones, RLS, Auth, almacenamiento privado, pruebas de concurrencia y servicios de notificaciones.
+- Segunda etapa pendiente: exportaciones, ficha privada, auditoría, múltiples instructoras, Mercado Pago y PWA.
