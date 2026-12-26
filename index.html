@@ -10,11 +10,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=6">
 <script defer src="config.js"></script>
 <script defer src="assets/supabase.js"></script>
-<script defer src="demo-policy.js"></script>
-<script defer src="app.js"></script>
+<script defer src="demo-policy.js?v=6"></script>
+<script defer src="app.js?v=6"></script>
 </head>
 <body>
 <header class="header">
@@ -30,7 +30,12 @@
 </section>
 <section class="intro wrap" id="estudio"><div class="intro-mark"><img src="assets/logo.webp" alt="Logotipo Yuliana Protto Pilates Studio"></div><div><p class="eyebrow">El estudio</p><h2>Pequeños movimientos.<br><em>Grandes sensaciones.</em></h2><p>Un espacio pensado para que cada clase sea un momento para vos. Explorá el movimiento a tu ritmo, con atención y acompañamiento.</p><a href="#horarios" class="text-link">Encontrá tu momento <span>↗</span></a></div></section>
 <section class="section muted" id="horarios"><div class="wrap"><div class="section-head"><div><p class="eyebrow">Tu rutina, a tu manera</p><h2>Horarios de clases</h2></div><button class="btn btn-outline" data-action="portal">Mi agenda</button></div><p id="scheduleNote" class="subtle"></p><div id="publicSchedule" class="schedule-grid"></div></div></section>
-<section class="section wrap" id="planes"><div class="section-head"><div><p class="eyebrow">Una rutina que te acompaña</p><h2>Planes de clases</h2></div></div><div id="publicPlans" class="cards-grid"></div></section>
+<section class="section wrap" id="planes"><div class="section-head"><div><p class="eyebrow">Una rutina que te acompaña</p><h2>Planes de clases</h2></div></div><div id="publicPlans" class="cards-grid"></div>
+<div class="plan-conditions">
+<article class="card"><h3>Fechas y condiciones de pago</h3><ul class="policy-list"><li>Del 1 al 5 de cada mes: período para abonar y renovar la mensualidad, sin recargo.</li><li>Del 6 al 10: 10% de recargo.</li><li>Desde el día 11: 15% de recargo.</li><li>Después del día 10, las nuevas reservas se bloquean hasta la aprobación del pago.</li></ul></article>
+<article class="card"><h3>Continuidad de las clases</h3><ul class="policy-list"><li>Si no vas a continuar el mes siguiente, debés avisar antes de finalizar el mes en curso.</li><li>Si comienza un nuevo mes y realizás al menos una clase, deberás abonar esa clase, aunque decidas no continuar.</li></ul></article>
+<article class="card personalized"><div><h3>Clases personalizadas</h3><p>Para dos personas, con días y horarios a convenir con las profesoras.</p></div><div><div class="price">$20.000</div><p class="subtle">Valor por hora</p></div></article>
+</div></section>
 <section class="cta"><img src="assets/logo.webp" alt="Yuliana Protto"><div><h2>Que el movimiento sea<br><em>tu momento favorito.</em></h2><button class="btn btn-dark" data-action="portal">Ingresá a tu espacio ↗</button></div></section>
 </main>
 <main id="portal" hidden></main>

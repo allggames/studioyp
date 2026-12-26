@@ -32,8 +32,11 @@ Supabase JS 2.121.0 (UMD) se incluye con licencia MIT en assets; no se necesitan
 - Cancelación con 5 horas de aviso para generar recuperación.
 - Recuperación dentro de la semana (lunes a domingo) de la clase original; se solicita y queda pendiente de aprobación.
 - Administración puede registrar una recuperación o reprogramación manual, respetando cupos y semana.
-- Abono por mes calendario, fecha límite día 10 inclusive; vencido impide nuevas solicitudes/reservas.
+- Abono por mes calendario: 1 vez por semana $45.000; 2 veces $60.000; 3 veces $68.000; 4 veces $74.000; todos los días $80.000.
+- Pago del 1 al 5 sin recargo; del 6 al 10 +10%; desde el 11 +15% no acumulativos. El recargo del comprobante se registra al enviarlo; el abono vencido impide nuevas solicitudes/reservas después del 10, no impide registrar el pago.
+- Aviso de no continuidad antes del fin del mes, con revisión por administración. Si se asistió en el nuevo mes, se registra para revisión de cobro de la clase (importe individual no definido, baja manual).
+- Clases personalizadas para dos personas, $20.000 por hora y horarios a convenir.
 - Aviso simulado de WhatsApp, comprobantes ficticios y calendario de asistencia. El número se puede configurar para abrir un mensaje preparado.
-- Cupos y precios de muestra, no definidos por el estudio.
+- Cupos y horarios de muestra, todavía no definidos por el estudio. Los aranceles son los informados por el estudio; la demo no procesa pagos reales.
 
 **Importante:** estas reglas adicionales funcionan en la demostración local. Antes de configurar producción, actualizar y probar el esquema SQL, las políticas de seguridad/RPC, Auth y el almacenamiento de archivos privados, y configurar el servicio de WhatsApp para envío automático. No activar una base real con el esquema anterior sin esa revisión.
