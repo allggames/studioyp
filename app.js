@@ -43,7 +43,7 @@ function demoSeed(){
  return d;
 }
 function generateDemo(d){ymGenerate(d)}
-function saveDemo(){localStorage.setItem(STORAGE,JSON.stringify(data))}
+function saveDemo(record=true){yfInit(data);if(record){let previous=null;try{previous=JSON.parse(localStorage.getItem(STORAGE))}catch{}yfAudit(data,previous)}localStorage.setItem(STORAGE,JSON.stringify(data))}
 function loadDemo(){try{data=JSON.parse(localStorage.getItem(STORAGE))||demoSeed()}catch{data=demoSeed()}generateDemo(data);saveDemo()}
 async function query(p){const r=await p;if(r.error)throw Error(r.error.message);return r.data}
 async function rpc(name,params={}){return await query(db.rpc("yp_"+name,params))}
@@ -110,7 +110,7 @@ function renderStudent(){
  return "";
 }
 function renderAdmin(){
- if(demo){const management=ymAdminView();if(management!==null)return management;const extended=ypAdminView();if(extended!==null)return extended;}
+ if(demo){const ficha=yfAdminView();if(ficha!==null)return ficha;const management=ymAdminView();if(management!==null)return management;const extended=ypAdminView();if(extended!==null)return extended;}
  const today=localDate(), sessions=sortedSessions().filter(s=>s.class_date===today), pending=data.requests.filter(r=>r.status==="pending"), active=data.enrollments.filter(e=>e.active);
  if(view==="resumen")return header("Resumen del estudio","Organizá tu día desde un solo lugar.",btn("Nuevo horario","slot-form","","dark"))+'<div class="metrics">'+metric("Alumnas registradas",data.profiles.length)+metric("Turnos activos",active.length)+metric("Solicitudes pendientes",pending.length+(demo?data.recovery_requests.filter(r=>r.status==="pending").length:0))+'</div><div class="split">'+section("Clases de hoy",rows(sessions,s=>row(when(s),slotOf(s.slot_id)?.label,data.bookings.filter(b=>b.session_id===s.id&&booked(b)).length+"/"+s.capacity)),"")+section("Solicitudes de turnos",rows(pending,r=>row(who(r.user_id),slotLabel(slotOf(r.slot_id)),btn("Revisar","navigate",'data-view="solicitudes"',"outline")),"No hay solicitudes pendientes."))+'</div>';
  if(view==="agenda"){return header("Agenda del estudio","Revisá las reservas y registrá asistencias.",btn("Actualizar","refresh","","outline"))+section("Clases",'<div class="field"><label for="agenda-date">Fecha</label><input type="date" id="agenda-date" value="'+H(window.ypAgendaDate||today)+'"></div><div id="agenda-list"></div>')}
@@ -123,13 +123,13 @@ function renderAdmin(){
  return "";
 }
 function renderDay(){const date=$("#agenda-date")?.value;if(!date)return;window.ypAgendaDate=date;const sessions=sortedSessions().filter(s=>s.class_date===date);$("#agenda-list").innerHTML=rows(sessions,s=>{const b=data.bookings.filter(x=>x.session_id===s.id&&x.status!=="cancelled");return row(when(s),(s.label||slotOf(s.slot_id)?.label)+" · "+(s.status==="cancelled"?"Clase cancelada":b.length+"/"+s.capacity+" reservas"),s.status==="cancelled"?pill("Cancelada","bad"):btn("Ver lista","attendance",'data-id="'+H(s.id)+'"',"outline"))},"No hay clases para esta fecha.")}
-function renderApp(){closeDlg();$("#public").hidden=true;$("#portal").hidden=false;const nav=role==="admin"?adminNav:studentNav;$("#portal").innerHTML='<div class="app"><aside class="sidebar"><div class="side-label">'+(role==="admin"?"Administración":"Mi cuenta")+'</div>'+nav.map(([v,t])=>'<button class="side-btn '+(view===v?"selected":"")+'" data-action="navigate" data-view="'+v+'">'+H(t)+(demo&&v==="notificaciones"&&data.notifications.some(n=>n.user_id===user.id&&!n.read)?' <span class="ym-unread">'+data.notifications.filter(n=>n.user_id===user.id&&!n.read).length+'</span>':'')+'</button>').join("")+'<button class="side-btn" data-action="home">Ver página</button><button class="side-btn" data-action="logout">Salir</button></aside><section class="app-content">'+(demo?'<div class="demo-banner"><span>Modo demostración · no son datos reales</span>'+'<div class="actions">'+btn(role==="admin"?"Ver alumna":"Ver administración",role==="admin"?"demo-student":"demo-admin","","outline")+btn("Reiniciar demo","demo-reset","","soft")+'</div></div>':"")+(role==="admin"?renderAdmin():renderStudent())+'</section></div>';if(role==="admin"&&view==="agenda")renderDay();scrollTo({top:0,behavior:"instant"})}
+function renderApp(){closeDlg();$("#public").hidden=true;$("#portal").hidden=false;const nav=role==="admin"?adminNav:studentNav;$("#portal").innerHTML='<div class="app"><aside class="sidebar"><div class="side-label">'+(role==="admin"?"Administración":"Mi cuenta")+'</div>'+nav.map(([v,t])=>'<button class="side-btn '+((view===v||(view==="ficha-alumna"&&v==="alumnas"))?"selected":"")+'" data-action="navigate" data-view="'+v+'">'+H(t)+(demo&&v==="notificaciones"&&data.notifications.some(n=>n.user_id===user.id&&!n.read)?' <span class="ym-unread">'+data.notifications.filter(n=>n.user_id===user.id&&!n.read).length+'</span>':'')+'</button>').join("")+'<button class="side-btn" data-action="home">Ver página</button><button class="side-btn" data-action="logout">Salir</button></aside><section class="app-content">'+(demo?'<div class="demo-banner"><span>Modo demostración · no son datos reales</span>'+'<div class="actions">'+btn(role==="admin"?"Ver alumna":"Ver administración",role==="admin"?"demo-student":"demo-admin","","outline")+btn("Reiniciar demo","demo-reset","","soft")+'</div></div>':"")+(role==="admin"?renderAdmin():renderStudent())+'</section></div>';if(role==="admin"&&view==="agenda")renderDay();scrollTo({top:0,behavior:"instant"})}
 function formDialog(title,name,content,label="Guardar"){dlg(title,'<form data-form="'+name+'">'+content+'<button class="btn btn-dark full" type="submit">'+H(label)+'</button></form>')}
 const hid=(name,id)=>'<input type="hidden" name="'+name+'" value="'+H(id)+'">';
 function demoAssign(userId,slotId){const sl=slotOf(slotId);if(!sl?.active||!ymActive(data,userId))throw Error("Horario o alumna no disponible.");if(data.enrollments.some(e=>e.active&&e.user_id===userId&&e.slot_id===slotId))throw Error("Ya tiene este turno fijo.");if(fixedRemaining(sl)<=0)throw Error("No hay cupos fijos.");if(data.sessions.some(s=>future(s)&&s.slot_id===slotId&&remaining(s)<=0&&!data.bookings.some(b=>b.user_id===userId&&b.session_id===s.id&&booked(b))))throw Error("Una próxima clase está completa.");const e=data.enrollments.find(e=>e.user_id===userId&&e.slot_id===slotId);if(e)e.active=true;else data.enrollments.push({id:uuid(),user_id:userId,slot_id:slotId,active:true});data.waitlist.filter(r=>r.user_id===userId&&r.slot_id===slotId&&r.status==="waiting").forEach(r=>r.status="assigned");generateDemo(data)}
 async function action(a,el){
  const id=el?.dataset.id;
- if(demo&&(await ymAction(a,el)||await ypAction(a,el)))return;
+ if(demo&&(await yfAction(a,el)||await ymAction(a,el)||await ypAction(a,el)))return;
  switch(a){
  case "home":closeDlg();await showPublic();if(location.hash&&!["#inicio","#estudio","#planes","#horarios"].includes(location.hash))location.hash="inicio";return;
  case "portal":await enterPortal();return;
@@ -138,7 +138,7 @@ async function action(a,el){
  case "demo-student":startDemo("student");return;
  case "demo-admin":startDemo("admin");return;
  case "demo-reset":if(demo)dlg("Reiniciar demostración",'<p>Se restablecerán solo los datos de ejemplo de este navegador. No afecta a ningún sistema real.</p>'+btn("Reiniciar","demo-reset-confirm","","danger"));return;
- case "demo-reset-confirm":if(demo){data=demoSeed();saveDemo();renderApp();toast("Demostración reiniciada.");}return;
+ case "demo-reset-confirm":if(demo){data=demoSeed();saveDemo(false);view=role==="admin"?"resumen":"inicio";renderApp();toast("Demostración reiniciada.");}return;
  case "logout":if(!demo&&db)await query(db.auth.signOut());demo=false;user=null;role="";showAuth();return;
  case "navigate":view=el.dataset.view;renderApp();return;
  case "refresh":await reload();renderApp();toast("Agenda actualizada.");return;
@@ -163,7 +163,7 @@ async function action(a,el){
 }
 async function formSubmit(f){
  const v=Object.fromEntries(new FormData(f));const n=f.dataset.form;
- if(demo&&(await ymForm(f,v,n)||await ypForm(f,v,n)))return;
+ if(demo&&(await yfForm(f,v,n)||await ymForm(f,v,n)||await ypForm(f,v,n)))return;
  if(n==="slot"){const p={weekday:+v.weekday,start_time:v.start,duration:+v.duration,capacity:+v.capacity,label:v.label,active:true};if(demo){if(data.slots.some(s=>s.weekday===p.weekday&&time(s.start_time)===p.start_time))throw Error("Ya existe este horario.");data.slots.push({id:uuid(),...p});generateDemo(data)}else await rpc("create_slot",{p_weekday:p.weekday,p_start:p.start_time,p_duration:p.duration,p_capacity:p.capacity,p_label:p.label})}
  if(n==="profile"){const p={full_name:v.name,phone:v.phone};if(demo)Object.assign(byId(data.profiles,user.id),p);else await query(db.from("yp_profiles").update(p).eq("id",user.id))}
  if(n==="assign"){if(demo)demoAssign(v.user,v.slot);else await rpc("assign_slot",{p_user:v.user,p_slot:v.slot})}

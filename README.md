@@ -49,3 +49,9 @@ Supabase JS 2.121.0 (UMD) se incluye con licencia MIT en assets; no se necesitan
 - Personalización de la portada mediante foto de prueba de hasta 600 KB, video mediante URL HTTPS MP4/WebM o archivo local de hasta 1 MB, descripción, contacto, datos de transferencia y avisos generales; reglas de recuperación y planes editables.
 - Todo lo anterior es local al navegador; no hay cuentas reales, sincronización ni datos privados en el repositorio. Para producción en un proyecto Supabase independiente se requieren migraciones, RLS, Auth, almacenamiento privado, pruebas de concurrencia y servicios de notificaciones.
 - Segunda etapa pendiente: exportaciones, ficha privada, auditoría, múltiples instructoras, Mercado Pago y PWA.
+
+## Ficha individual de alumnas (demostración)
+- Desde Alumnas o Control de abonos, abrir Ver ficha: datos, turnos, asistencias con filtros, pagos, recuperaciones, observaciones de uso interno e historial. La ficha usa los registros existentes, no una copia.
+- Las observaciones de prueba admiten alta, edición y eliminación, y no se renderizan en el portal de alumna. No son confidenciales en una app local: no cargar datos reales ni sensibles hasta implementar Auth y RLS en un proyecto propio.
+- El historial registra cambios nuevos de alta, datos, turnos, asistencias, pagos, recuperaciones, continuidad y observaciones, sin inventar fechas anteriores ni incluir el contenido de notas. Es un registro local demostrativo, no una auditoría resistente a modificaciones.
+- Conserva los datos ficticios de versiones anteriores del navegador; el botón Reiniciar demo restablece los ejemplos.
