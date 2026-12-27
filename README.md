@@ -48,10 +48,16 @@ Supabase JS 2.121.0 (UMD) se incluye con licencia MIT en assets; no se necesitan
 - Avisos internos de vencimiento, solicitudes, pagos, recuperaciones y cambios de horario. Se muestran y guardan localmente; no son notificaciones push ni WhatsApp automático.
 - Personalización de la portada mediante foto de prueba de hasta 600 KB, video mediante URL HTTPS MP4/WebM o archivo local de hasta 1 MB, descripción, contacto, datos de transferencia y avisos generales; reglas de recuperación y planes editables.
 - Todo lo anterior es local al navegador; no hay cuentas reales, sincronización ni datos privados en el repositorio. Para producción en un proyecto Supabase independiente se requieren migraciones, RLS, Auth, almacenamiento privado, pruebas de concurrencia y servicios de notificaciones.
-- Segunda etapa pendiente: exportaciones, ficha privada, auditoría, múltiples instructoras, Mercado Pago y PWA.
+- Segunda etapa pendiente: auditoría general, clases personalizadas, Mercado Pago y PWA. El estudio tendrá una única administradora; no se requieren permisos de instructoras.
 
 ## Ficha individual de alumnas (demostración)
 - Desde Alumnas o Control de abonos, abrir Ver ficha: datos, turnos, asistencias con filtros, pagos, recuperaciones, observaciones de uso interno e historial. La ficha usa los registros existentes, no una copia.
 - Las observaciones de prueba admiten alta, edición y eliminación, y no se renderizan en el portal de alumna. No son confidenciales en una app local: no cargar datos reales ni sensibles hasta implementar Auth y RLS en un proyecto propio.
 - El historial registra cambios nuevos de alta, datos, turnos, asistencias, pagos, recuperaciones, continuidad y observaciones, sin inventar fechas anteriores ni incluir el contenido de notas. Es un registro local demostrativo, no una auditoría resistente a modificaciones.
 - Conserva los datos ficticios de versiones anteriores del navegador; el botón Reiniciar demo restablece los ejemplos.
+
+## Reportes y archivos Excel (demostración)
+- Administración → Reportes: filtrar por alumna y mes, previsualizar registros de alumnas, asistencias y pagos; descargar un Excel individual o un consolidado con hojas Resumen, Alumnas, Asistencias y Pagos. Desde la ficha, Exportar ficha descarga las mismas hojas limitadas a esa alumna.
+- El listado de alumnas muestra el estado actual, incluso si se consulta un período histórico. El filtro mensual se aplica a asistencias y pagos; estos últimos se agrupan por mes de abono, no por fecha de cobro.
+- Los archivos son XLSX Office Open XML generados en el navegador sin dependencias externas. Fechas e importes son celdas tipadas, con encabezados fijos y filtros; los textos se guardan como texto, no como fórmulas.
+- No se incluyen fotos, contraseñas, archivos de comprobantes ni observaciones privadas. Los archivos son reportes, no un respaldo completo restaurable. No cargar ni exportar datos reales antes de la implementación segura en Supabase.

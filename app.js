@@ -88,7 +88,7 @@ async function startUser(u){
 }
 function startDemo(r,uid=DEMO_USER){if(db)return;demo=true;role=r;loadDemo();user={id:r==="admin"?"demo-admin":(byId(data.profiles,uid)?uid:DEMO_USER)};if(r==="student"){ymReminders();saveDemo()}view=r==="admin"?"resumen":"inicio";renderApp()}
 const studentNav=[["inicio","Mi espacio"],["agenda","Mi cronograma"],["recuperar","Recuperaciones"],["turnos","Turnos fijos"],["pagos","Mis pagos"],...(db?[]:[["notificaciones","Notificaciones"]]),["perfil","Mi perfil"]];
-const adminNav=[["resumen","Resumen"],["agenda","Agenda"],["alumnas","Alumnas"],["solicitudes","Solicitudes"],["recuperaciones","Recuperaciones"],["horarios","Horarios"],["pagos","Pagos"],...(db?[]:[["deudas","Control de abonos"],["feriados","Feriados y vacaciones"],["espera","Lista de espera"],["continuidad","Continuidad"],["notificaciones","Notificaciones"],["personalizacion","Personalización"]]),["planes","Planes"],["ajustes","Ajustes"],["perfil","Mi perfil"]];
+const adminNav=[["resumen","Resumen"],["agenda","Agenda"],["alumnas","Alumnas"],["solicitudes","Solicitudes"],["recuperaciones","Recuperaciones"],["horarios","Horarios"],["pagos","Pagos"],...(db?[]:[["deudas","Control de abonos"],["reportes","Reportes"],["feriados","Feriados y vacaciones"],["espera","Lista de espera"],["continuidad","Continuidad"],["notificaciones","Notificaciones"],["personalizacion","Personalización"]]),["planes","Planes"],["ajustes","Ajustes"],["perfil","Mi perfil"]];
 const header=(t,s,actions="")=>'<div class="app-head"><div><h2>'+H(t)+'</h2><p>'+H(s)+'</p></div><div class="actions">'+actions+'</div></div>';
 const metric=(label,value)=>'<div class="metric"><span>'+H(label)+'</span><strong>'+H(value)+'</strong></div>';
 const section=(title,content,action="")=>'<section class="card"><div class="section-head"><h3>'+H(title)+'</h3>'+action+'</div>'+content+'</section>';
@@ -110,7 +110,7 @@ function renderStudent(){
  return "";
 }
 function renderAdmin(){
- if(demo){const ficha=yfAdminView();if(ficha!==null)return ficha;const management=ymAdminView();if(management!==null)return management;const extended=ypAdminView();if(extended!==null)return extended;}
+ if(demo){const reports=yrView();if(reports!==null)return reports;const ficha=yfAdminView();if(ficha!==null)return ficha;const management=ymAdminView();if(management!==null)return management;const extended=ypAdminView();if(extended!==null)return extended;}
  const today=localDate(), sessions=sortedSessions().filter(s=>s.class_date===today), pending=data.requests.filter(r=>r.status==="pending"), active=data.enrollments.filter(e=>e.active);
  if(view==="resumen")return header("Resumen del estudio","Organizá tu día desde un solo lugar.",btn("Nuevo horario","slot-form","","dark"))+'<div class="metrics">'+metric("Alumnas registradas",data.profiles.length)+metric("Turnos activos",active.length)+metric("Solicitudes pendientes",pending.length+(demo?data.recovery_requests.filter(r=>r.status==="pending").length:0))+'</div><div class="split">'+section("Clases de hoy",rows(sessions,s=>row(when(s),slotOf(s.slot_id)?.label,data.bookings.filter(b=>b.session_id===s.id&&booked(b)).length+"/"+s.capacity)),"")+section("Solicitudes de turnos",rows(pending,r=>row(who(r.user_id),slotLabel(slotOf(r.slot_id)),btn("Revisar","navigate",'data-view="solicitudes"',"outline")),"No hay solicitudes pendientes."))+'</div>';
  if(view==="agenda"){return header("Agenda del estudio","Revisá las reservas y registrá asistencias.",btn("Actualizar","refresh","","outline"))+section("Clases",'<div class="field"><label for="agenda-date">Fecha</label><input type="date" id="agenda-date" value="'+H(window.ypAgendaDate||today)+'"></div><div id="agenda-list"></div>')}
@@ -129,7 +129,7 @@ const hid=(name,id)=>'<input type="hidden" name="'+name+'" value="'+H(id)+'">';
 function demoAssign(userId,slotId){const sl=slotOf(slotId);if(!sl?.active||!ymActive(data,userId))throw Error("Horario o alumna no disponible.");if(data.enrollments.some(e=>e.active&&e.user_id===userId&&e.slot_id===slotId))throw Error("Ya tiene este turno fijo.");if(fixedRemaining(sl)<=0)throw Error("No hay cupos fijos.");if(data.sessions.some(s=>future(s)&&s.slot_id===slotId&&remaining(s)<=0&&!data.bookings.some(b=>b.user_id===userId&&b.session_id===s.id&&booked(b))))throw Error("Una próxima clase está completa.");const e=data.enrollments.find(e=>e.user_id===userId&&e.slot_id===slotId);if(e)e.active=true;else data.enrollments.push({id:uuid(),user_id:userId,slot_id:slotId,active:true});data.waitlist.filter(r=>r.user_id===userId&&r.slot_id===slotId&&r.status==="waiting").forEach(r=>r.status="assigned");generateDemo(data)}
 async function action(a,el){
  const id=el?.dataset.id;
- if(demo&&(await yfAction(a,el)||await ymAction(a,el)||await ypAction(a,el)))return;
+ if(demo&&(await yrAction(a,el)||await yfAction(a,el)||await ymAction(a,el)||await ypAction(a,el)))return;
  switch(a){
  case "home":closeDlg();await showPublic();if(location.hash&&!["#inicio","#estudio","#planes","#horarios"].includes(location.hash))location.hash="inicio";return;
  case "portal":await enterPortal();return;
@@ -163,7 +163,7 @@ async function action(a,el){
 }
 async function formSubmit(f){
  const v=Object.fromEntries(new FormData(f));const n=f.dataset.form;
- if(demo&&(await yfForm(f,v,n)||await ymForm(f,v,n)||await ypForm(f,v,n)))return;
+ if(demo&&(await yrForm(f,v,n)||await yfForm(f,v,n)||await ymForm(f,v,n)||await ypForm(f,v,n)))return;
  if(n==="slot"){const p={weekday:+v.weekday,start_time:v.start,duration:+v.duration,capacity:+v.capacity,label:v.label,active:true};if(demo){if(data.slots.some(s=>s.weekday===p.weekday&&time(s.start_time)===p.start_time))throw Error("Ya existe este horario.");data.slots.push({id:uuid(),...p});generateDemo(data)}else await rpc("create_slot",{p_weekday:p.weekday,p_start:p.start_time,p_duration:p.duration,p_capacity:p.capacity,p_label:p.label})}
  if(n==="profile"){const p={full_name:v.name,phone:v.phone};if(demo)Object.assign(byId(data.profiles,user.id),p);else await query(db.from("yp_profiles").update(p).eq("id",user.id))}
  if(n==="assign"){if(demo)demoAssign(v.user,v.slot);else await rpc("assign_slot",{p_user:v.user,p_slot:v.slot})}
