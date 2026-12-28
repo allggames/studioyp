@@ -48,7 +48,7 @@ Supabase JS 2.121.0 (UMD) se incluye con licencia MIT en assets; no se necesitan
 - Avisos internos de vencimiento, solicitudes, pagos, recuperaciones y cambios de horario. Se muestran y guardan localmente; no son notificaciones push ni WhatsApp automático.
 - Personalización de la portada mediante foto de prueba de hasta 600 KB, video mediante URL HTTPS MP4/WebM o archivo local de hasta 1 MB, descripción, contacto, datos de transferencia y avisos generales; reglas de recuperación y planes editables.
 - Todo lo anterior es local al navegador; no hay cuentas reales, sincronización ni datos privados en el repositorio. Para producción en un proyecto Supabase independiente se requieren migraciones, RLS, Auth, almacenamiento privado, pruebas de concurrencia y servicios de notificaciones.
-- Segunda etapa pendiente: auditoría general, clases personalizadas, Mercado Pago y PWA. El estudio tendrá una única administradora; no se requieren permisos de instructoras.
+- Segunda etapa pendiente: Mercado Pago y PWA; configuración segura y base de datos de producción. El estudio tendrá una única administradora; no se requieren permisos de instructoras.
 
 ## Ficha individual de alumnas (demostración)
 - Desde Alumnas o Control de abonos, abrir Ver ficha: datos, turnos, asistencias con filtros, pagos, recuperaciones, observaciones de uso interno e historial. La ficha usa los registros existentes, no una copia.
@@ -61,3 +61,10 @@ Supabase JS 2.121.0 (UMD) se incluye con licencia MIT en assets; no se necesitan
 - El listado de alumnas muestra el estado actual, incluso si se consulta un período histórico. El filtro mensual se aplica a asistencias y pagos; estos últimos se agrupan por mes de abono, no por fecha de cobro.
 - Los archivos son XLSX Office Open XML generados en el navegador sin dependencias externas. Fechas e importes son celdas tipadas, con encabezados fijos y filtros; los textos se guardan como texto, no como fórmulas.
 - No se incluyen fotos, contraseñas, archivos de comprobantes ni observaciones privadas. Los archivos son reportes, no un respaldo completo restaurable. No cargar ni exportar datos reales antes de la implementación segura en Supabase.
+
+
+## Operaciones adicionales (demostración local)
+- Actividad: historial unificado de fichas y cambios nuevos de horarios, planes, bloqueos, configuración, clases personalizadas y cierres. Filtros por mes, categoría y texto. No es una auditoría inalterable, no se reconstruyen eventos previos y no guarda contraseñas ni contenido de notas.
+- Cierre mensual: vista provisoria durante el mes; al terminar, guardar una versión de los totales, conservar anteriores si cambian registros y descargar Excel. Se agrupa por período de abono y fecha de clase personalizada, no por movimiento bancario. Los cierres no bloquean el mes; no reconstruyen la deuda histórica con los planes actuales.
+- Personalizadas: dos alumnas activas distintas, horario futuro sin solapamiento con clases grupales ni otras personalizadas, importe total editable (referencia $20.000 por hora), pago manual y asistencia individual al terminar. Se visualizan en agenda y cronograma de alumna, sin consumir abono ni generar recuperaciones. Las cancelaciones mantienen pagos y requieren gestionar devoluciones fuera del sistema de prueba. Los importes se incluyen en cierres, separados de abonos grupales. Los reportes de abonos originales permanecen sin cambios.
+- Todo se mantiene en el almacenamiento de demostración del navegador; no se modifica Supabase ni otros proyectos. No usar datos reales hasta implementar producción.
