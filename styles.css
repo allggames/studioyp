@@ -66,3 +66,6 @@ footer{background:#f0dfd2}
 
 /* Reportes y exportación */
 .yr-spaced{margin-top:20px}.yr-tabs{margin-bottom:15px}.yr-metrics{grid-template-columns:repeat(auto-fit,minmax(142px,1fr))}.yr-metrics .metric{min-width:0}.yr-count{margin:13px 0 0}.yr-footer{margin:16px 4px 0}.yr-filters{margin-bottom:10px}.yr-filters .field{min-width:170px}.yr-spaced .section-head{align-items:center}.yr-spaced .card>.subtle{margin-bottom:12px}.yr-spaced .table td{white-space:normal;overflow-wrap:anywhere;min-width:92px}.yr-spaced .table td:first-child{min-width:120px}@media(max-width:760px){.yr-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.yr-spaced .section-head{align-items:flex-start;gap:10px}.yr-filters .field{min-width:100%;flex:1}.yr-filters .btn{width:100%}.yf-identity .actions{flex-wrap:wrap}}
+
+/* Operaciones de estudio */
+.yo-actions{margin-top:18px;flex-wrap:wrap}.yf-timeline article .pill{margin-left:6px;vertical-align:middle}.app-content>.card+.metrics,.app-content>.metrics+.card{margin-top:18px}
